@@ -300,7 +300,7 @@ impl TabGroupSkin {
         Some(
             Button::new(SharedString::from(format!("toggle-dock:{:?}", placement)))
                 .icon(icon)
-                .xsmall()
+                .medium()
                 .ghost()
                 .tab_stop(false)
                 .tooltip(match is_open {
@@ -353,7 +353,7 @@ impl TabGroupSkin {
                 this.children(
                     buttons
                         .into_iter()
-                        .map(|button| button.xsmall().ghost().tab_stop(false)),
+                        .map(|button| button.medium().ghost().tab_stop(false)),
                 )
             })
             .when_some(
@@ -366,7 +366,7 @@ impl TabGroupSkin {
                     this.child(
                         Button::new(id)
                             .icon(icon)
-                            .xsmall()
+                            .medium()
                             .ghost()
                             .tab_stop(false)
                             .tooltip_with_action(tooltip, &ToggleZoom, None)
@@ -387,7 +387,7 @@ impl TabGroupSkin {
                 this.child(
                     Button::new("menu")
                         .icon(IconName::Ellipsis)
-                        .xsmall()
+                        .medium()
                         .ghost()
                         .tab_stop(false)
                         .debug_selector(|| MENU_BUTTON_SELECTOR.to_string())
@@ -589,7 +589,7 @@ impl TabGroupSkin {
                                     this.suffix(
                                         Button::new(("close-tab", ix))
                                             .icon(IconName::Close)
-                                            .xsmall()
+                                            .medium()
                                             // The regular ghost hover matches the
                                             // inactive tab bar background in the
                                             // default theme. Use a stronger theme
