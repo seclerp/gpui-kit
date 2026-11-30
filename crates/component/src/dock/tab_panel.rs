@@ -14,9 +14,9 @@ use std::{
 
 use gpui::{
     Anchor, AnyElement, AnyView, App, AppContext as _, Context, Div, Empty,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
-    Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled as _, Window, div,
-    prelude::FluentBuilder as _, px, rems,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Render, ScrollHandle,
+    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled as _, Window,
+    div, prelude::FluentBuilder as _, px, rems,
 };
 use gpui_base::{
     LogicalStyledExt as _,
@@ -628,6 +628,15 @@ impl TabGroupSkin {
                             // the stored index: a hidden displayed tab falls
                             // back to the first visible one.
                             .selected(!collapsed && Some(ix) == displayed_ix)
+                            // Close a tab on middle button click.
+                            .on_mouse_up(MouseButton::Middle, {
+                                let group = group.clone();
+                                let panel_id = panel.panel_id(cx);
+                                move |_, window, cx| {
+                                    cx.stop_propagation();
+                                    group.close(panel_id, window, cx);
+                                }
+                            })
                             .on_click({
                                 let group = group.clone();
                                 let area = self.shared.area().clone();
