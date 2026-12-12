@@ -327,6 +327,9 @@ impl RenderOnce for Button {
             .when_some(self.group_active_style, |this, (group, style)| {
                 this.group_active(group, |_| pointer_style(style))
             })
+            // Inside a native drag area the press must not reach the caption hit
+            // test, or the OS move loop swallows the release. See `drag_area_scope`.
+            .when(crate::drag_area::is_active(), |this| this.occlude())
             .children(self.children)
             .refine_style(&style)
             .a11y_disabled(disabled)

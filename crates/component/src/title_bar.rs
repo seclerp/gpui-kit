@@ -562,35 +562,39 @@ impl RenderOnce for TitleBar {
                     })
                 })
                 .child(
-                    h_flex()
-                        .id("bar")
-                        .h_full()
-                        .justify_between()
-                        .flex_shrink_0()
-                        .flex_1()
-                        .when(!is_web, |this| {
-                            this.window_control_area(WindowControlArea::Drag)
-                                .when(is_linux && window.is_fullscreen(), |this| {
-                                    this.ps(rems(0.75), cx)
-                                })
-                                .when(is_linux && is_client_decorated, |this| {
-                                    this.child(
-                                        div()
-                                            .top_0()
-                                            .left_0()
-                                            .absolute()
-                                            .size_full()
-                                            .h_full()
-                                            .on_mouse_down(
-                                                MouseButton::Right,
-                                                move |ev, window, _| {
-                                                    window.show_window_menu(ev.position)
-                                                },
-                                            ),
-                                    )
-                                })
-                        })
-                        .children(self.children),
+                    // The bar is a native drag area on Windows, so its controls must
+                    // occlude it; see `drag_area_scope`.
+                    gpui_base::drag_area_scope(
+                        h_flex()
+                            .id("bar")
+                            .h_full()
+                            .justify_between()
+                            .flex_shrink_0()
+                            .flex_1()
+                            .when(!is_web, |this| {
+                                this.window_control_area(WindowControlArea::Drag)
+                                    .when(is_linux && window.is_fullscreen(), |this| {
+                                        this.ps(rems(0.75), cx)
+                                    })
+                                    .when(is_linux && is_client_decorated, |this| {
+                                        this.child(
+                                            div()
+                                                .top_0()
+                                                .left_0()
+                                                .absolute()
+                                                .size_full()
+                                                .h_full()
+                                                .on_mouse_down(
+                                                    MouseButton::Right,
+                                                    move |ev, window, _| {
+                                                        window.show_window_menu(ev.position)
+                                                    },
+                                                ),
+                                        )
+                                    })
+                            })
+                            .children(self.children),
+                    ),
                 )
                 .when(self.window_controls, |this| {
                     this.child(WindowControls {
@@ -699,6 +703,18 @@ mod tests {
             .center();
         click_with_drift(&mut cx, at);
         assert_eq!(clicks.get(), 1);
+    }
+
+    /// A control occludes the drag area behind it, so the bar never sees the press.
+    #[gpui::test]
+    fn a_press_on_a_control_does_not_reach_the_bar(cx: &mut TestAppContext) {
+        let (mut cx, _) = open(cx);
+        let at = cx
+            .debug_bounds(BUTTON)
+            .expect("the button is drawn")
+            .center();
+        cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::default());
+        cx.update(|_, cx| assert!(!crate::GlobalState::is_text_selection_suppressed(cx)));
     }
 
     #[gpui::test]

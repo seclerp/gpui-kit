@@ -33,6 +33,7 @@ pub mod component_traits;
 mod date_picker;
 mod dialog;
 pub mod dock;
+mod drag_area;
 mod element_ext;
 mod event;
 mod focus_trap;
@@ -121,6 +122,7 @@ pub use dialog::{
     Dialog, DialogBackdrop, DialogChangeReason, DialogClose, DialogDescription, DialogHandle,
     DialogPopup, DialogTitle, DialogTrigger,
 };
+pub use drag_area::{DragAreaScope, drag_area_scope};
 pub use element_ext::ElementExt;
 // Shared with `gpui-component`'s rows (menu items, command palette); not a
 // public API.
