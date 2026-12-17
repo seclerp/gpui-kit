@@ -214,6 +214,12 @@ pub trait Sizable: Sized {
         self.with_size(Size::Small)
     }
 
+    /// Set to Size::Medium
+    #[inline(always)]
+    fn medium(self) -> Self {
+        self.with_size(Size::Medium)
+    }
+
     /// Set to Size::Large
     #[inline(always)]
     fn large(self) -> Self {
