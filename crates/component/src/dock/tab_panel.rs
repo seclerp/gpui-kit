@@ -332,7 +332,7 @@ impl TabGroupSkin {
         Some(
             Button::new(("toggle-dock", placement as usize))
                 .icon(icon)
-                .xsmall()
+                .medium()
                 .ghost()
                 .tab_stop(false)
                 .tooltip(match is_open {
@@ -398,14 +398,14 @@ impl TabGroupSkin {
                     this.children(
                         buttons
                             .into_iter()
-                            .map(|button| button.xsmall().ghost().tab_stop(false)),
+                            .map(|button| button.medium().ghost().tab_stop(false)),
                     )
                 })
                 .when_some(zoom, |this, (id, icon, tooltip)| {
                     this.child(
                         Button::new(id)
                             .icon(icon)
-                            .xsmall()
+                            .medium()
                             .ghost()
                             .tab_stop(false)
                             .tooltip_with_action(tooltip, &ToggleZoom, None)
@@ -425,7 +425,7 @@ impl TabGroupSkin {
                     this.child(
                         Button::new("menu")
                             .icon(IconName::Ellipsis)
-                            .xsmall()
+                            .medium()
                             .ghost()
                             .tab_stop(false)
                             .debug_selector(|| MENU_BUTTON_SELECTOR.to_string())
@@ -2391,7 +2391,7 @@ mod tests {
         let (area, cx) = cx.add_window_view(|window, cx| {
             DockArea::new("skin", None, window, cx).with_renderer(DockSkin::new(cx))
         });
-        cx.simulate_resize(gpui::size(px(300.), px(300.)));
+        cx.simulate_resize(gpui::size(px(310.), px(300.)));
         cx.update(|window, cx| {
             let layout = (0..8).fold(DockLayout::tabs(), |layout, _| {
                 layout.panel_view(panel_handle(Probe::new(cx)), cx)
@@ -2408,11 +2408,13 @@ mod tests {
         };
         let first_left = |cx: &mut VisualTestContext| tab(cx, 0).left();
         let start = first_left(cx);
-        // The tab that runs off the 300px window: only its first few pixels
-        // show before the bar's toolbar.
+        // The tab that runs off the 310px window: only its first few pixels
+        // show before the bar's toolbar. The medium toolbar buttons this
+        // skin draws take more of the strip than upstream's, so the window
+        // is a little wider to keep a few of those pixels tappable.
         let clipped = (0..8)
             .map(|ix| tab(cx, ix))
-            .find(|tab| tab.right() > px(300.))
+            .find(|tab| tab.right() > px(310.))
             .unwrap();
 
         cx.simulate_click(
