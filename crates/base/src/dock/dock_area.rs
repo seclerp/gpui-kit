@@ -1756,12 +1756,24 @@ impl DockArea {
         let pane = self.docks.get(&placement)?;
         let dock = self.dock_context(placement, &pane.dock);
 
+        // An emptied dock renders nothing while idle: nothing to draw takes
+        // no space, the same rule that hides a split slot whose panels are
+        // all hidden. While a drag is in flight it renders at its own size
+        // again, so the region itself is the drop target a panel can be
+        // parked in.
+        //
         // A closed dock keeps what the renderer asks for: by default nothing
         // at the sides and a strip at the bottom so its tab bar stays
         // clickable. Nothing is drawn
         // for a dock with no extent, and the renderer is not asked for chrome
         // nobody can see.
-        let size = if dock.is_open() {
+        let size = if self.is_empty(placement, cx) {
+            if cx.has_active_drag() {
+                dock.size()
+            } else {
+                px(0.)
+            }
+        } else if dock.is_open() {
             dock.size()
         } else {
             self.renderer.closed_dock_extent(placement)
