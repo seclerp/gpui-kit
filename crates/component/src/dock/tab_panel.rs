@@ -14,9 +14,9 @@ use std::{
 
 use gpui::{
     Anchor, AnyElement, AnyView, App, AppContext as _, ClickEvent, Context, Div, Empty,
-    FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement, Styled as _, Window,
-    div, prelude::FluentBuilder as _, px, rems,
+    FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Rems, Render,
+    ScrollHandle, SharedString, Stateful, StatefulInteractiveElement as _, StyleRefinement,
+    Styled as _, Window, div, prelude::FluentBuilder as _, px, rems,
 };
 use gpui_base::{
     LogicalStyledExt as _,
@@ -62,6 +62,11 @@ const TITLE_SELECTOR: &str = "dock-tab-title";
 /// Debug-bounds selector prefix for a dock's collapse button, suffixed with
 /// its placement.
 const DOCK_TOGGLE_SELECTOR: &str = "dock-toggle";
+
+/// The height of a group's header, its title row or its tab strip. A large
+/// `TabBar` draws its tabs this tall, so a lone panel's title row lines up
+/// with the tab strip of a group beside it.
+const HEADER_HEIGHT: Rems = Rems(2.25);
 
 /// The size the styled drag preview occupies, reported to base so a drop
 /// placeholder knows where to fly in from.
@@ -470,7 +475,7 @@ impl TabGroupSkin {
             .id("tab-title")
             .flex_row_dir(cx)
             .justify_between()
-            .h(px(30.))
+            .h(HEADER_HEIGHT)
             .py_2()
             .ps(rems(0.75), cx)
             .pe(rems(0.5), cx)
@@ -599,7 +604,10 @@ impl TabGroupSkin {
             }
         }
 
+        // Large, so the tabs and their text match the title row of a lone
+        // panel: `HEADER_HEIGHT` tall, at the root text size.
         TabBar::new("tab-bar")
+            .large()
             .track_scroll(&self.scroll_handle)
             .when(has_leading, |this| {
                 this.prefix(
@@ -667,13 +675,14 @@ impl TabGroupSkin {
                                                     .active(*cx.theme().tokens.secondary_active),
                                             )
                                             // The 20px XS button has a 12px icon:
-                                            // 4px inside plus 8px outside matches
-                                            // the label's 12px leading padding.
-                                            // Offset the label's own 12px right
-                                            // padding and the tab's 4px gap so the
-                                            // text-to-icon distance is also 12px.
+                                            // 4px inside plus 0.75rem outside
+                                            // matches the large label's 1rem
+                                            // leading padding at a 16px rem.
+                                            // Offset the label's own right padding
+                                            // and the tab's 4px gap so the
+                                            // text-to-icon distance matches it too.
                                             .ms(-px(8.), cx)
-                                            .me(rems(0.5), cx)
+                                            .me(rems(0.75), cx)
                                             .tab_stop(false)
                                             .debug_selector(|| CLOSE_BUTTON_SELECTOR.to_string())
                                             .on_click({
@@ -1878,7 +1887,7 @@ mod tests {
             content > px(0.),
             "the panel must receive height; it got {content:?} in a {window_height:?} window"
         );
-        // The tab bar is 30px and the padded content region adds none for a
+        // The tab bar is `HEADER_HEIGHT` and the padded content region adds none for a
         // single tab, so the panel should get nearly the whole window.
         assert!(
             content > window_height - px(60.),
@@ -1967,7 +1976,7 @@ mod tests {
 
         cx.update(|cx| crate::init(cx));
 
-        let measure = |cx: &mut TestAppContext, chromeless: bool| -> Pixels {
+        let measure = |cx: &mut TestAppContext, chromeless: bool| -> (Pixels, Pixels) {
             let height = Rc::new(Cell::new(px(0.)));
             let (area, cx) = cx.add_window_view(|window, cx| {
                 let skin = DockSkin::new(cx);
@@ -1988,16 +1997,16 @@ mod tests {
             });
             cx.run_until_parked();
             cx.update(|window, cx| crate::test_redraw(window, cx));
-            height.get()
+            (height.get(), cx.update(|window, _| window.rem_size()))
         };
 
-        let with_title = measure(cx, false);
-        let without = measure(cx, true);
+        let (with_title, rem_size) = measure(cx, false);
+        let (without, _) = measure(cx, true);
         assert!(with_title > px(0.), "the probe must have been drawn");
         assert_eq!(
             without,
-            with_title + px(30.),
-            "the 30px the title bar took go to the panel instead"
+            with_title + HEADER_HEIGHT.to_pixels(rem_size),
+            "the height the title bar took goes to the panel instead"
         );
     }
 
@@ -2408,13 +2417,13 @@ mod tests {
         };
         let first_left = |cx: &mut VisualTestContext| tab(cx, 0).left();
         let start = first_left(cx);
-        // The tab that runs off the 310px window: only its first few pixels
-        // show before the bar's toolbar. The medium toolbar buttons this
-        // skin draws take more of the strip than upstream's, so the window
-        // is a little wider to keep a few of those pixels tappable.
+        // The tab that runs under the bar's toolbar: only its first pixels
+        // show before it. The toolbar's left edge, not the window's, bounds
+        // the strip, so this holds whatever size the tabs and buttons draw.
+        let toolbar_left = cx.debug_bounds(MENU_BUTTON_SELECTOR).unwrap().left();
         let clipped = (0..8)
             .map(|ix| tab(cx, ix))
-            .find(|tab| tab.right() > px(310.))
+            .find(|tab| tab.right() > toolbar_left)
             .unwrap();
 
         cx.simulate_click(
@@ -2693,7 +2702,7 @@ mod tests {
     }
 
     // The strip runs along the bottom 29px of the 600px window; the center's
-    // title rows are the top 30px. Each half is 400px wide.
+    // title rows are the top `HEADER_HEIGHT`. Each half is 400px wide.
 
     /// A panel dropped on a collapsed title row would vanish into the closed
     /// dock, so the row takes no drop, as the strip's tabs do not.
@@ -2847,7 +2856,7 @@ mod tests {
         };
         assert_ne!(group_of(cx, left), group_of(cx, right));
 
-        // Each half is 400px wide; the title rows are the top 30px. Grab the
+        // Each half is 400px wide; the title rows are the top `HEADER_HEIGHT`. Grab the
         // left title near its start and release on the right title, clear of
         // its toolbar.
         let from = gpui::point(px(40.), px(15.));
